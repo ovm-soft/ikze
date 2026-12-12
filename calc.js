@@ -153,6 +153,14 @@ function calculate() {
     const calkowitaKorzyscIKZE = kapitalKoncowyPoRyczalcieIKZE + ulgaOkres - sumaWplat;
     const calkowitaKorzyscNoIKZE =  kapitalKoncowyNoIKZE - sumaWplat;
 
+    // Bez IKZE - 19% podatku Belki jednorazowo na koniec okresu (od całego zysku); brak ryczałtu 10%
+    const zyskBruttoNoIKZEEnd = biezacyKapitalIKZE - sumaWplat; // ten sam wzrost brutto, bez podatku w trakcie
+    const podatek19End = Math.max(zyskBruttoNoIKZEEnd, 0) * TAX_RATE;
+    const kapitalNettoNoIKZEEnd = biezacyKapitalIKZE - podatek19End; // kapitał po podatku
+    const zarobkiNoIKZEEnd = zyskBruttoNoIKZEEnd - podatek19End;
+    const kapitalBruttoNoIKZEEnd = kapitalNettoNoIKZEEnd;
+    const calkowitaKorzyscNoIKZEEnd = kapitalNettoNoIKZEEnd - sumaWplat;
+
     const formatter = new Intl.NumberFormat('pl-PL', {
         style: 'currency',
         currency: 'PLN'
@@ -168,7 +176,10 @@ function calculate() {
     document.getElementById('resUlgaRoczna').innerText = formatter.format(ulgaRoczna);
     document.getElementById('resUlgaOkres').innerText = formatter.format(ulgaOkres);
     document.getElementById('resZarobkiIKZE').innerText = formatter.format(zarobkiZInwestycjiIKZE);
-    document.getElementById('resZarobkiNoIKZE').innerText = formatter.format(zarobkiZInwestycjiNoIKZE);
+    const zyskBruttoNoIKZE = zarobkiZInwestycjiIKZE; // zysk brutto (przed podatkiem 19%)
+    const podatekRocznyNoIKZE = zyskBruttoNoIKZE - zarobkiZInwestycjiNoIKZE;
+    document.getElementById('resZarobkiNoIKZE').innerText = formatter.format(zyskBruttoNoIKZE);
+    document.getElementById('resPodatekInwNoIKZE').innerText = '-' + formatter.format(podatekRocznyNoIKZE);
     document.getElementById('resKapitalKoncowyIKZE').innerText = formatter.format(kapitalKoncowyIKZE);
     document.getElementById('resKapitalKoncowyNoIKZE').innerText = formatter.format(kapitalKoncowyNoIKZE);
     document.getElementById('resWyplataPodatek').innerText = '-' + formatter.format(ryczalt10);
@@ -176,6 +187,21 @@ function calculate() {
     document.getElementById('kapitalKoncowyPoRyczalcieNoIKZE').innerText = formatter.format(kapitalKoncowyNoIKZE);
     document.getElementById('resCalkowitaKorzyscIKZE').innerText = formatter.format(calkowitaKorzyscIKZE);
     document.getElementById('resCalkowitaKorzyscNoIKZE').innerText = formatter.format(calkowitaKorzyscNoIKZE);
+
+    document.getElementById('resCzasNoIKZEEnd').innerText = czasWplat;
+    document.getElementById('resOplataRocznaNoIKZEEnd').innerText = formatter.format(wplataRoczna);
+    document.getElementById('resOplataCalyCzasNoIKZEEnd').innerText = formatter.format(sumaWplat);
+    document.getElementById('resZarobkiNoIKZEEnd').innerText = formatter.format(zyskBruttoNoIKZEEnd);
+    document.getElementById('resPodatekInwNoIKZEEnd').innerText = '-' + formatter.format(podatek19End);
+    document.getElementById('resKapitalKoncowyNoIKZEEnd').innerText = formatter.format(kapitalBruttoNoIKZEEnd);
+    document.getElementById('kapitalKoncowyPoRyczalcieNoIKZEEnd').innerText = formatter.format(kapitalNettoNoIKZEEnd);
+    document.getElementById('resCalkowitaKorzyscNoIKZEEnd').innerText = formatter.format(calkowitaKorzyscNoIKZEEnd);
+
+    // Podpowiedzi (ⓘ) w nagłówkach - teksty z ukrytych elementów i18n
+    [['resultsHeaderNoIKZEHelp', 'helpNoIKZEId'], ['resultsHeaderNoIKZEEndHelp', 'helpNoIKZEEndId']].forEach(([target, source]) => {
+        const t = document.getElementById(target), src = document.getElementById(source);
+        if (t && src && src.textContent.trim()) t.title = src.textContent.trim();
+    });
 
     // --- Dynamiczne generowanie pasków wykresów w tabeli ---
     const maxValIKZE = Math.max(Math.abs(kapitalKoncowyIKZE), Math.abs(calkowitaKorzyscIKZE), 1);
@@ -201,10 +227,17 @@ function calculate() {
     };
 
     updateBar('resOplataCalyCzasIKZE', sumaWplat, maxValIKZE, 'bg-blue-400');
+    const maxValNoIKZEEnd = Math.max(Math.abs(kapitalBruttoNoIKZEEnd), Math.abs(calkowitaKorzyscNoIKZEEnd), 1);
+    updateBar('resOplataCalyCzasNoIKZEEnd', sumaWplat, maxValNoIKZEEnd, 'bg-blue-400');
+    updateBar('resZarobkiNoIKZEEnd', zyskBruttoNoIKZEEnd, maxValNoIKZEEnd, 'bg-blue-400');
+    updateBar('resPodatekInwNoIKZEEnd', podatek19End, maxValNoIKZEEnd, 'bg-red-400');
+    updateBar('resKapitalKoncowyNoIKZEEnd', kapitalBruttoNoIKZEEnd, maxValNoIKZEEnd, 'bg-emerald-400');
+    updateBar('resCalkowitaKorzyscNoIKZEEnd', calkowitaKorzyscNoIKZEEnd, maxValNoIKZEEnd, 'bg-amber-500');
     updateBar('resOplataCalyCzasNoIKZE', sumaWplat, maxValNoIKZE, 'bg-blue-400');
     updateBar('resUlgaOkres', ulgaOkres, maxValIKZE, 'bg-emerald-400');
     updateBar('resZarobkiIKZE', zarobkiZInwestycjiIKZE, maxValIKZE, 'bg-blue-400');
-    updateBar('resZarobkiNoIKZE', zarobkiZInwestycjiNoIKZE, maxValNoIKZE, 'bg-blue-400');
+    updateBar('resZarobkiNoIKZE', zyskBruttoNoIKZE, maxValNoIKZE, 'bg-blue-400');
+    updateBar('resPodatekInwNoIKZE', podatekRocznyNoIKZE, maxValNoIKZE, 'bg-red-400');
     updateBar('resKapitalKoncowyIKZE', kapitalKoncowyIKZE, maxValIKZE, 'bg-emerald-400');
     updateBar('resKapitalKoncowyNoIKZE', kapitalKoncowyNoIKZE, maxValNoIKZE, 'bg-emerald-400');
     updateBar('resWyplataPodatek', ryczalt10, maxValIKZE, 'bg-red-400');
@@ -216,5 +249,6 @@ function calculate() {
     buildProfitChart(isCompound, czasWplat, wplataRoczna, stopaZwrotu, ulgaRoczna,
         document.getElementById('chartLabelRokId').textContent.trim(),
         document.getElementById('chartLabelIKZEId').textContent.trim(),
-        document.getElementById('chartLabelNoIKZEId').textContent.trim());
+        document.getElementById('chartLabelNoIKZEId').textContent.trim(),
+        document.getElementById('chartLabelNoIKZEEndId').textContent.trim());
 }
